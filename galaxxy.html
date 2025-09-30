@@ -1,0 +1,307 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <title>Galaxia del Amor - Saturno Realista</title>
+  <style>
+    body { margin: 0; overflow: hidden; }
+    canvas { display: block; }
+    .tooltip {
+      position: absolute;
+      background: rgba(0, 0, 0, 0.7);
+      color: white;
+      padding: 6px 10px;
+      border-radius: 5px;
+      pointer-events: none;
+      font-family: 'Arial', sans-serif;
+      font-size: 14px;
+      display: none;
+      max-width: 200px;
+      user-select: none;
+      z-index: 10;
+    }
+  </style>
+</head>
+<body>
+  <div class="tooltip" id="tooltip"></div>
+
+  <script type="module">
+    import * as THREE from 'https://esm.run/three@0.152.2';
+    import { OrbitControls } from 'https://esm.run/three@0.152.2/examples/jsm/controls/OrbitControls';
+
+    // ESCENA Y CÁMARA
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x000010);
+
+    const camera = new THREE.PerspectiveCamera(75, window.innerWidth/window.innerHeight, 0.1, 1000);
+    camera.position.z = 70;
+
+    // RENDERER
+    const renderer = new THREE.WebGLRenderer({ antialias: true });
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    document.body.appendChild(renderer.domElement);
+
+    // CONTROLES ORBITALES
+    const controls = new OrbitControls(camera, renderer.domElement);
+    controls.enableDamping = true;
+
+    // LUCES
+    scene.add(new THREE.AmbientLight(0xffffff, 0.6));
+    const directionalLight = new THREE.DirectionalLight(0xffffff, 1.5);
+    directionalLight.position.set(50, 30, 50);
+    scene.add(directionalLight);
+
+    // CARGA DE TEXTURAS
+    const textureLoader = new THREE.TextureLoader();
+
+    // Texturas de Saturno
+    const saturnTexture = textureLoader.load('https://raw.githubusercontent.com/itsnoondev/assets/main/saturn.jpg');
+    const saturnNormalMap = textureLoader.load('https://raw.githubusercontent.com/itsnoondev/assets/main/saturn_normal.jpg');
+    const saturnRoughnessMap = textureLoader.load('https://raw.githubusercontent.com/itsnoondev/assets/main/saturn_roughness.jpg');
+
+    // Geometría y material Saturno
+    const saturnGeometry = new THREE.SphereGeometry(5, 64, 64);
+    const saturnMaterial = new THREE.MeshStandardMaterial({
+      map: saturnTexture,
+      normalMap: saturnNormalMap,
+      roughnessMap: saturnRoughnessMap,
+      roughness: 1.0,
+      metalness: 0.2,
+      emissive: new THREE.Color(0xaa8844),
+      emissiveIntensity: 1.1
+    });
+
+    const saturn = new THREE.Mesh(saturnGeometry, saturnMaterial);
+    scene.add(saturn);
+
+    // ANILLO REALISTA
+    const ringGeometry = new THREE.RingGeometry(6, 9, 128);
+    const ringTexture = textureLoader.load('https://raw.githubusercontent.com/itsnoondev/assets/main/saturn_ring.png');
+    const ringMaterial = new THREE.MeshBasicMaterial({
+      map: ringTexture,
+      side: THREE.DoubleSide,
+      transparent: true,
+      opacity: 0.8
+    });
+    const ring = new THREE.Mesh(ringGeometry, ringMaterial);
+    ring.rotation.x = Math.PI / 2;
+    saturn.add(ring);
+
+    // ANILLO ILUMINADO (Glow)
+    const glowGeometry = new THREE.RingGeometry(9.2, 9.9, 128);
+    const glowMaterial = new THREE.MeshBasicMaterial({
+      color: 0xffcc66,
+      side: THREE.DoubleSide,
+      transparent: true,
+      opacity: 0.35,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false
+    });
+    const glowRing = new THREE.Mesh(glowGeometry, glowMaterial);
+    glowRing.rotation.x = Math.PI / 2;
+    saturn.add(glowRing);
+
+    // HALO BRILLANTE
+    const glowTexture = textureLoader.load('https://raw.githubusercontent.com/itsnoondev/assets/main/glow.png');
+    const glowMaterialSaturn = new THREE.SpriteMaterial({
+      map: glowTexture,
+      color: 0xffcc88,
+      transparent: true,
+      blending: THREE.AdditiveBlending,
+      opacity: 0.5,
+      depthWrite: false
+    });
+    const glow = new THREE.Sprite(glowMaterialSaturn);
+    glow.scale.set(20, 20, 1);
+    saturn.add(glow);
+
+    // MENSAJES ROMÁNTICOS
+    const mensajes = [
+      "Eres mi universo favorito.",
+      "Tu risa es mi melodía preferida.",
+      "En cada estrella te encuentro.",
+      "Amarte es mi viaje espacial.",
+      "Tus ojos son galaxias infinitas.",
+      "Cada latido mío dice tu nombre.",
+      "Si el amor fuera un planeta, tú serías Saturno.",
+      "Me orbitas el corazón.",
+      "Tus besos son mi oxígeno.",
+      "Te buscaría hasta en otra dimensión.",
+      "En esta galaxia, solo quiero estar contigo.",
+      "Eres mi estrella polar.",
+      "En tu mirada encontré el Big Bang de mi felicidad.",
+      "No necesito telescopio para verte brillar.",
+      "Tu amor me da gravedad.",
+      "Eres la constelación de mis sueños.",
+      "Tus abrazos son mi atmósfera.",
+      "Viajaría años luz por tu amor.",
+      "Contigo no hay espacio vacío.",
+      "Tú iluminas mis noches más oscuras.",
+      "Cada estrella me susurra tu nombre.",
+      "En tu sonrisa empieza mi universo.",
+      "Me haces flotar entre galaxias.",
+      "Sin ti, no hay cielo estrellado.",
+      "Tu presencia es supernova.",
+      "Eres mi nave en el espacio del amor.",
+      "Me haces girar como un planeta loco.",
+      "Tu amor tiene la fuerza de un cometa.",
+      "Contigo la gravedad pierde sentido.",
+      "Nuestro amor brilla más que mil soles."
+    ];
+
+    // ESTRELLAS
+    const estrellas = [];
+    const totalEstrellas = 150;
+
+    for (let i = 0; i < totalEstrellas; i++) {
+      const geometry = new THREE.SphereGeometry(0.3, 8, 8);
+      const material = new THREE.MeshBasicMaterial({
+        color: 0xffccff,
+        blending: THREE.AdditiveBlending,
+        transparent: true
+      });
+      const estrella = new THREE.Mesh(geometry, material);
+
+      estrella.position.set(
+        (Math.random() - 0.5) * 300,
+        (Math.random() - 0.5) * 300,
+        (Math.random() - 0.5) * 300
+      );
+
+      const mensajeAleatorio = mensajes[Math.floor(Math.random() * mensajes.length)];
+      estrella.userData.mensaje = mensajeAleatorio;
+
+      estrella.userData.vel = {
+        x: (Math.random() - 0.5) * 0.005,
+        y: (Math.random() - 0.5) * 0.005,
+        z: (Math.random() - 0.5) * 0.005
+      };
+
+      estrellas.push(estrella);
+      scene.add(estrella);
+    }
+
+    // NUBES NEBULOSAS
+    const nebulaTexture = textureLoader.load('https://raw.githubusercontent.com/itsnoondev/assets/main/nebula.png');
+    const nebulosas = [];
+    const nebulaCount = 5;
+
+    for (let i = 0; i < nebulaCount; i++) {
+      const planeGeometry = new THREE.PlaneGeometry(150, 150, 1, 1);
+      const planeMaterial = new THREE.MeshBasicMaterial({
+        map: nebulaTexture,
+        transparent: true,
+        opacity: 0.15,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false,
+        side: THREE.DoubleSide
+      });
+
+      const nebula = new THREE.Mesh(planeGeometry, planeMaterial);
+      nebula.position.set(
+        (Math.random() - 0.5) * 200,
+        (Math.random() - 0.5) * 150,
+        (Math.random() - 0.5) * 200
+      );
+
+      nebula.rotation.set(
+        Math.random() * Math.PI,
+        Math.random() * Math.PI,
+        Math.random() * Math.PI
+      );
+
+      nebula.material.map.wrapS = THREE.RepeatWrapping;
+      nebula.material.map.wrapT = THREE.RepeatWrapping;
+      nebula.material.map.repeat.set(1, 1);
+
+      nebula.userData = {
+        uvOffset: new THREE.Vector2(Math.random(), Math.random()),
+        uvSpeed: new THREE.Vector2(
+          (Math.random() - 0.5) * 0.0005,
+          (Math.random() - 0.5) * 0.0005
+        )
+      };
+
+      nebulosas.push(nebula);
+      scene.add(nebula);
+    }
+
+    // TOOLTIP
+    const tooltip = document.getElementById('tooltip');
+    const raycaster = new THREE.Raycaster();
+    const mouse = new THREE.Vector2();
+
+    function onClickStar(event) {
+      let clientX, clientY;
+
+      if (event.touches && event.touches.length > 0) {
+        clientX = event.touches[0].clientX;
+        clientY = event.touches[0].clientY;
+      } else {
+        clientX = event.clientX;
+        clientY = event.clientY;
+      }
+
+      mouse.x = (clientX / window.innerWidth) * 2 - 1;
+      mouse.y = -(clientY / window.innerHeight) * 2 + 1;
+
+      raycaster.setFromCamera(mouse, camera);
+      const intersects = raycaster.intersectObjects(estrellas);
+
+      if (intersects.length > 0 && intersects[0].object.userData.mensaje) {
+        tooltip.style.display = 'block';
+        tooltip.style.left = clientX + 15 + 'px';
+        tooltip.style.top = clientY + 15 + 'px';
+        tooltip.innerText = intersects[0].object.userData.mensaje;
+      } else {
+        tooltip.style.display = 'none';
+      }
+    }
+
+    // Usamos click y touch
+    window.addEventListener('click', onClickStar);
+    window.addEventListener('touchstart', onClickStar);
+
+    // RESIZE
+    window.addEventListener('resize', () => {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+    });
+
+    // ANIMACIÓN
+    function animate() {
+      requestAnimationFrame(animate);
+
+      saturn.rotation.y += 0.0015;
+
+      estrellas.forEach(e => {
+        e.position.x += e.userData.vel.x;
+        e.position.y += e.userData.vel.y;
+        e.position.z += e.userData.vel.z;
+
+        if (e.position.length() > 300) {
+          e.position.set(
+            (Math.random() - 0.5) * 300,
+            (Math.random() - 0.5) * 300,
+            (Math.random() - 0.5) * 300
+          );
+        }
+
+        const scale = 0.8 + Math.sin(Date.now() * 0.005 + e.position.x) * 0.3;
+        e.scale.set(scale, scale, scale);
+      });
+
+      nebulosas.forEach(n => {
+        n.userData.uvOffset.add(n.userData.uvSpeed);
+        n.material.map.offset.set(n.userData.uvOffset.x, n.userData.uvOffset.y);
+      });
+
+      controls.update();
+      renderer.render(scene, camera);
+    }
+
+    animate();
+  </script>
+</body>
+</html>
